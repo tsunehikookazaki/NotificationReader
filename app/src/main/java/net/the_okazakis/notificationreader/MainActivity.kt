@@ -181,6 +181,7 @@ class MainActivity : AppCompatActivity() {
 
         // キーワードフィルタリングの設定処理
         val swKeywordFilter = findViewById<android.widget.Switch>(R.id.sw_keyword_filter)
+        val swSpeakKeywords = findViewById<android.widget.Switch>(R.id.sw_speak_keywords)
         val etKeyword = findViewById<android.widget.EditText>(R.id.et_keyword)
         val btnAddKeyword = findViewById<Button>(R.id.btn_add_keyword)
         val tvKeywordsList = findViewById<TextView>(R.id.tv_keywords_list)
@@ -191,6 +192,11 @@ class MainActivity : AppCompatActivity() {
 
         swKeywordFilter.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("keyword_filter_enabled", isChecked).apply()
+        }
+
+        swSpeakKeywords.isChecked = prefs.getBoolean("speak_keywords_enabled", false)
+        swSpeakKeywords.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("speak_keywords_enabled", isChecked).apply()
         }
 
         fun updateKeywordsDisplay() {
@@ -421,15 +427,22 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         val keyEnabled = "keyword_filter_enabled_${app.packageName}"
         val keyKeywords = "keywords_${app.packageName}"
+        val keySpeakKeywords = "speak_keywords_enabled_${app.packageName}"
         
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_app_keywords, null)
         val swEnabled = dialogView.findViewById<android.widget.Switch>(R.id.sw_app_keyword_filter)
+        val swSpeakKeywords = dialogView.findViewById<android.widget.Switch>(R.id.sw_app_speak_keywords)
         val etKeyword = dialogView.findViewById<android.widget.EditText>(R.id.et_app_keyword)
         val btnAdd = dialogView.findViewById<Button>(R.id.btn_app_add_keyword)
         val tvList = dialogView.findViewById<TextView>(R.id.tv_app_keywords_list)
         val btnClear = dialogView.findViewById<Button>(R.id.btn_app_clear_keywords)
 
         swEnabled.isChecked = prefs.getBoolean(keyEnabled, false)
+        swSpeakKeywords.isChecked = if (prefs.contains(keySpeakKeywords)) {
+            prefs.getBoolean(keySpeakKeywords, false)
+        } else {
+            prefs.getBoolean("speak_keywords_enabled", false)
+        }
         
         fun updateDisplay() {
             val keywords = prefs.getStringSet(keyKeywords, emptySet()) ?: emptySet()
@@ -457,7 +470,10 @@ class MainActivity : AppCompatActivity() {
             .setTitle("${app.appName} のキーワードフィルタ")
             .setView(dialogView)
             .setPositiveButton("閉じる") { _, _ ->
-                prefs.edit().putBoolean(keyEnabled, swEnabled.isChecked).apply()
+                prefs.edit()
+                    .putBoolean(keyEnabled, swEnabled.isChecked)
+                    .putBoolean(keySpeakKeywords, swSpeakKeywords.isChecked)
+                    .apply()
             }
             .show()
     }

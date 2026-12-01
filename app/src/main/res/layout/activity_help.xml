@@ -116,10 +116,9 @@ NotifiCationReaderを選択すると、今度は [通知へのアクセスを許
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="キーワードフィルタにキーワードを登録すると、キーワードが含まれない通知は読まれません。\n通知にキーワードがある場合は通知は読まれますが、キーワード自体は読まれません。"
+            android:text="キーワードフィルタにキーワードを登録すると、キーワードが含まれない通知は読まれません。\n【キーワード自体も読み上げる】のスイッチで、通知文章内のキーワードを読むか除外するかを選択できます。\n・OFF: 通知からキーワードを取り除いて読み上げます（デフォルト）\n・ON: キーワードを除外せず、そのまま全文を読み上げます。"
             android:textSize="16sp"
             android:layout_marginBottom="8dp" />
-
 
         <TextView
             android:layout_width="match_parent"
@@ -132,7 +131,7 @@ NotifiCationReaderを選択すると、今度は [通知へのアクセスを許
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="アプリのスパナマークをクリックすると、アプリ毎のキーワードが設定できます。キーワードが含まれない通知は読まれません。\n通知にキーワードが含まれる場合は通知は読まれますが、キーワード自体は読まれません。\n全体のキーワードより、アプリ毎のキーワードが優先されます。\n"
+            android:text="アプリのスパナマークをクリックすると、アプリ毎のキーワードが設定できます。\nアプリ個別ダイアログ内でも【キーワード自体も読み上げる】のスイッチを個別設定できます。\n全体のキーワード設定より、アプリ毎の個別キーワード設定が優先されます。\n"
             android:textSize="16sp"
             android:layout_marginBottom="8dp" />
 

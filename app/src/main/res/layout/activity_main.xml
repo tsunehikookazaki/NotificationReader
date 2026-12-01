@@ -177,6 +177,34 @@
             android:layout_height="wrap_content"
             android:text="登録した言葉が含まれる通知のみ読み上げます"
             android:textSize="12sp"
+            android:layout_marginBottom="8dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="キーワード自体も読み上げる"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Switch
+                android:id="@+id/sw_speak_keywords"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="OFF: 通知テキストからキーワードを除外して読み上げます\nON: キーワードを除外せずそのまま文章を読み上げます"
+            android:textSize="12sp"
             android:layout_marginBottom="12dp" />
 
         <LinearLayout

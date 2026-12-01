@@ -135,12 +135,22 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                 // 読み上げ実行
                 lastReadTimes[notificationKey] = currentTime
 
-                // キーワードの除外
+                // キーワードの処理（読み上げるか除外するか）
                 var cleanTitle = title
                 var cleanText = text
-                allKeywords.filter { it.isNotEmpty() }.forEach { keyword ->
-                    cleanTitle = cleanTitle.replace(keyword, "", ignoreCase = true)
-                    cleanText = cleanText.replace(keyword, "", ignoreCase = true)
+
+                val keyAppSpeak = "speak_keywords_enabled_$packageName"
+                val speakKeywords = if (isAppFilterEnabled && prefs.contains(keyAppSpeak)) {
+                    prefs.getBoolean(keyAppSpeak, false)
+                } else {
+                    prefs.getBoolean("speak_keywords_enabled", false)
+                }
+
+                if (!speakKeywords) {
+                    allKeywords.filter { it.isNotEmpty() }.forEach { keyword ->
+                        cleanTitle = cleanTitle.replace(keyword, "", ignoreCase = true)
+                        cleanText = cleanText.replace(keyword, "", ignoreCase = true)
+                    }
                 }
 
                 val appName = getAppNameFromPackage(packageName)
