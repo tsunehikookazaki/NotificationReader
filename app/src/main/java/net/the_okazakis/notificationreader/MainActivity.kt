@@ -480,24 +480,41 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadInstalledApps() {
         val pm = packageManager
-        val intent = Intent(Intent.ACTION_MAIN, null)
-        intent.addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolveInfos = pm.queryIntentActivities(intent, 0)
-        
         val appPrefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
-        
+
+        val launcherIntent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val launcherInfos = pm.queryIntentActivities(launcherIntent, 0)
+        val launcherPackages = launcherInfos.map { it.activityInfo.packageName }.toSet()
+
+        val installedApps = if (Build.VERSION.SDK_INT >= 33) {
+            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstalledApplications(0)
+        }
+
         appList.clear()
-        for (resolveInfo in resolveInfos) {
-            val packageName = resolveInfo.activityInfo.packageName
-            val appName = resolveInfo.loadLabel(pm).toString()
-            val icon = resolveInfo.loadIcon(pm)
+
+        for (appInfo in installedApps) {
+            val packageName = appInfo.packageName
+            if (packageName == this.packageName) continue
+
+            val isSystemApp = (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+            if (isSystemApp && !launcherPackages.contains(packageName)) {
+                continue
+            }
+
+            val appName = appInfo.loadLabel(pm).toString()
+            val icon = appInfo.loadIcon(pm)
             val isEnabled = appPrefs.getBoolean(packageName, false)
-            
+
             if (appList.none { it.packageName == packageName }) {
                 appList.add(AppInfo(packageName, appName, icon, isEnabled))
             }
         }
-        
+
         appList.sortWith(compareByDescending<AppInfo> { it.isEnabled }.thenBy { it.appName })
         adapter.notifyDataSetChanged()
     }

@@ -45,8 +45,18 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
             val packageName = it.packageName
             val notification = it.notification
             val extras = notification.extras
-            val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
-            val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+            
+            // 通知のタイトルと本文を取得（各種スタイルや互換属性も確認）
+            val title = (extras.getCharSequence(Notification.EXTRA_TITLE)
+                ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG)
+                ?: "").toString().trim()
+
+            val text = (extras.getCharSequence(Notification.EXTRA_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)
+                ?: notification.tickerText
+                ?: "").toString().trim()
             
             // キーワードフィルタの判定
             val prefs = getSharedPreferences("settings", MODE_PRIVATE)
