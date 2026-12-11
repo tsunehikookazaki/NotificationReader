@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NotificationReader120"
+rootProject.name = "NotificationReader13"
 include(":app")

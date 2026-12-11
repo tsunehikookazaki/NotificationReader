@@ -66,19 +66,22 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
             val isAppFilterEnabled = prefs.getBoolean(appKeyEnabled, false)
             val isGlobalFilterEnabled = prefs.getBoolean("keyword_filter_enabled", false)
 
-            val allKeywords = mutableSetOf<String>()
+            val globalKeywords = prefs.getStringSet("keywords", emptySet()) ?: emptySet()
+            val appKeywords = prefs.getStringSet(appKeyKeywords, emptySet()) ?: emptySet()
+
+            // 1. フィルタ判定（読み上げ対象の絞り込み）
+            val filterKeywords = mutableSetOf<String>()
             if (isAppFilterEnabled) {
-                allKeywords.addAll(prefs.getStringSet(appKeyKeywords, emptySet()) ?: emptySet())
-            }
-            if (isGlobalFilterEnabled) {
-                allKeywords.addAll(prefs.getStringSet("keywords", emptySet()) ?: emptySet())
+                filterKeywords.addAll(appKeywords)
+            } else if (isGlobalFilterEnabled) {
+                filterKeywords.addAll(globalKeywords)
             }
 
-            if ((isAppFilterEnabled || isGlobalFilterEnabled) && allKeywords.isNotEmpty()) {
+            if ((isAppFilterEnabled || isGlobalFilterEnabled) && filterKeywords.isNotEmpty()) {
                 val content = "$title $text"
-                val found = allKeywords.filter { it.isNotEmpty() }.any { content.contains(it, ignoreCase = true) }
+                val found = filterKeywords.filter { it.isNotEmpty() }.any { content.contains(it, ignoreCase = true) }
                 if (!found) {
-                    Log.d(TAG, "キーワード不一致につきスキップ: $packageName (キーワードリスト: $allKeywords, 内容: $content)")
+                    Log.d(TAG, "キーワード不一致につきスキップ: $packageName (キーワードリスト: $filterKeywords, 内容: $content)")
                     return
                 }
             }
@@ -145,7 +148,7 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                 // 読み上げ実行
                 lastReadTimes[notificationKey] = currentTime
 
-                // キーワードの処理（読み上げるか除外するか）
+                // 2. キーワードの除去処理（「キーワード自体も読み上げる」がOFFの場合は除外）
                 var cleanTitle = title
                 var cleanText = text
 
@@ -157,7 +160,15 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                 }
 
                 if (!speakKeywords) {
-                    allKeywords.filter { it.isNotEmpty() }.forEach { keyword ->
+                    val removalKeywords = mutableSetOf<String>()
+                    if (isAppFilterEnabled && appKeywords.isNotEmpty()) {
+                        removalKeywords.addAll(appKeywords)
+                    } else {
+                        removalKeywords.addAll(globalKeywords)
+                        removalKeywords.addAll(appKeywords)
+                    }
+
+                    removalKeywords.filter { it.isNotEmpty() }.forEach { keyword ->
                         cleanTitle = cleanTitle.replace(keyword, "", ignoreCase = true)
                         cleanText = cleanText.replace(keyword, "", ignoreCase = true)
                     }
