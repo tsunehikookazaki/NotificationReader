@@ -437,8 +437,9 @@ class MainActivity : AppCompatActivity() {
         val tvList = dialogView.findViewById<TextView>(R.id.tv_app_keywords_list)
         val btnClear = dialogView.findViewById<Button>(R.id.btn_app_clear_keywords)
 
-        swEnabled.isChecked = prefs.getBoolean(keyEnabled, false)
-        swSpeakKeywords.isChecked = if (prefs.contains(keySpeakKeywords)) {
+        val isAppFilterEnabled = prefs.getBoolean(keyEnabled, false)
+        swEnabled.isChecked = isAppFilterEnabled
+        swSpeakKeywords.isChecked = if (isAppFilterEnabled && prefs.contains(keySpeakKeywords)) {
             prefs.getBoolean(keySpeakKeywords, false)
         } else {
             prefs.getBoolean("speak_keywords_enabled", false)
@@ -470,10 +471,14 @@ class MainActivity : AppCompatActivity() {
             .setTitle("${app.appName} のキーワードフィルタ")
             .setView(dialogView)
             .setPositiveButton("閉じる") { _, _ ->
-                prefs.edit()
-                    .putBoolean(keyEnabled, swEnabled.isChecked)
-                    .putBoolean(keySpeakKeywords, swSpeakKeywords.isChecked)
-                    .apply()
+                val editor = prefs.edit()
+                editor.putBoolean(keyEnabled, swEnabled.isChecked)
+                if (swEnabled.isChecked) {
+                    editor.putBoolean(keySpeakKeywords, swSpeakKeywords.isChecked)
+                } else {
+                    editor.remove(keySpeakKeywords)
+                }
+                editor.apply()
             }
             .show()
     }
