@@ -1,6 +1,7 @@
 package net.the_okazakis.notificationreader
 
 import android.app.Notification
+import android.content.pm.ApplicationInfo
 import android.media.AudioManager
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
@@ -15,6 +16,27 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
     private var isTtsInitialized = false
     private val TAG = "NotificationReader"
 
+    private val isDebuggable: Boolean
+        get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    private fun logD(message: String) {
+        if (isDebuggable) {
+            Log.d(TAG, message)
+        }
+    }
+
+    private fun logE(message: String) {
+        if (isDebuggable) {
+            Log.e(TAG, message)
+        }
+    }
+
+    private fun logW(message: String) {
+        if (isDebuggable) {
+            Log.w(TAG, message)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         // TTSエンジンの初期化
@@ -26,13 +48,13 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
             // 日本語に設定
             val result = tts.setLanguage(Locale.JAPAN)
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                Log.e(TAG, "日本語のTTSデータがありません、またはサポートされていません。")
+                logE("日本語のTTSデータがありません、またはサポートされていません。")
             } else {
                 isTtsInitialized = true
-                Log.d(TAG, "TTS初期化完了")
+                logD("TTS初期化完了")
             }
         } else {
-            Log.e(TAG, "TTSの初期化に失敗しました。")
+            logE("TTSの初期化に失敗しました。")
         }
     }
 
@@ -81,7 +103,7 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                 val content = "$title $text"
                 val found = filterKeywords.filter { it.isNotEmpty() }.any { content.contains(it, ignoreCase = true) }
                 if (!found) {
-                    Log.d(TAG, "キーワード不一致につきスキップ: $packageName (キーワードリスト: $filterKeywords, 内容: $content)")
+                    logD("キーワード不一致につきスキップ: $packageName")
                     return
                 }
             }
@@ -91,11 +113,11 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
             val isEnabled = appPrefs.getBoolean(packageName, false)
             
             if (!isEnabled) {
-                Log.d(TAG, "アプリが有効でないためスキップ: $packageName")
+                logD("アプリが有効でないためスキップ: $packageName")
                 return
             }
 
-            Log.d(TAG, "通知受信（読み上げ対象）: [$packageName] Title: $title, Text: $text")
+            logD("通知を受信しました: $packageName")
 
             if (title.isNotEmpty() || text.isNotEmpty()) {
                 // 重複判定ロジック
@@ -114,7 +136,7 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                 }
 
                 if (currentTime - lastReadTime < minIntervalMillis) {
-                    Log.d(TAG, "重複または短期間の再通知のためスキップ: $packageName (間隔: ${currentTime - lastReadTime}ms < $minIntervalMillis)")
+                    logD("重複または短期間の再通知のためスキップ: $packageName (間隔: ${currentTime - lastReadTime}ms < $minIntervalMillis)")
                     return
                 }
 
@@ -140,7 +162,7 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                     }
 
                     if (isQuietTime) {
-                        Log.d(TAG, "停止時間（おやすみモード）中のため読み上げスキップ")
+                        logD("停止時間（おやすみモード）中のため読み上げスキップ")
                         return
                     }
                 }
@@ -176,10 +198,10 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
 
                 val appName = getAppNameFromPackage(packageName)
                 val speechText = "${appName}から通知です。 ${cleanTitle}。 ${cleanText}"
-                Log.d(TAG, "読み上げ実行: $speechText")
+                logD("読み上げを開始しました")
                 speak(speechText)
             } else {
-                Log.d(TAG, "通知内容が空のためスキップ: $packageName")
+                logD("通知内容が空のためスキップ: $packageName")
             }
         }
     }
@@ -212,7 +234,7 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
 
             tts.speak(text, TextToSpeech.QUEUE_ADD, params, "notification_${System.currentTimeMillis()}")
         } else {
-            Log.w(TAG, "TTSがまだ準備できていません。読み飛ばし: $text")
+            logW("TTSがまだ準備できていません。読み飛ばします")
         }
     }
 
