@@ -56,7 +56,7 @@ Android 13（API 33）以降のセキュリティ強化により、手動イン�
 4. 再度アプリに戻り、「通知アクセス設定を開く」から許可を ON にしてください。
 
 ### WEBサイトに動画があります  
-https://www.the-okazakis.net  
+https://www.the-okazakis.net/#notificationreader  
 
 ---
 
