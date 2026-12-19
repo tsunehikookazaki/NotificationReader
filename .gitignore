@@ -1,3 +1,4 @@
+# Android Studio & Gradle
 *.iml
 .gradle
 /build
@@ -8,3 +9,17 @@
 .externalNativeBuild
 .cxx
 local.properties
+.kotlin
+
+# Release & Build Outputs
+/release/
+/app/release/
+*.apk
+*.aar
+*.aab
+*.dm
+output-metadata.json
+
+# Temporary & Log files
+*.log
+*.tmp

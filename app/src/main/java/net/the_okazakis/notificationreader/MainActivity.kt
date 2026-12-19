@@ -83,6 +83,21 @@ class MainActivity : AppCompatActivity() {
     private val appList = mutableListOf<AppInfo>()
     private var testTts: TextToSpeech? = null
 
+    private val isDebuggable: Boolean
+        get() = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    private fun logD(message: String) {
+        if (isDebuggable) {
+            Log.d("MainActivity", message)
+        }
+    }
+
+    private fun logE(message: String, throwable: Throwable? = null) {
+        if (isDebuggable) {
+            Log.e("MainActivity", message, throwable)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -226,6 +241,47 @@ class MainActivity : AppCompatActivity() {
             updateKeywordsDisplay()
         }
 
+        // 除外（NG）キーワードフィルタリングの設定処理
+        val swNgKeywordFilter = findViewById<android.widget.Switch>(R.id.sw_ng_keyword_filter)
+        val etNgKeyword = findViewById<android.widget.EditText>(R.id.et_ng_keyword)
+        val btnAddNgKeyword = findViewById<Button>(R.id.btn_add_ng_keyword)
+        val tvNgKeywordsList = findViewById<TextView>(R.id.tv_ng_keywords_list)
+        val btnClearNgKeywords = findViewById<Button>(R.id.btn_clear_ng_keywords)
+
+        val isNgFilterEnabled = prefs.getBoolean("ng_keyword_filter_enabled", false)
+        swNgKeywordFilter.isChecked = isNgFilterEnabled
+
+        swNgKeywordFilter.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("ng_keyword_filter_enabled", isChecked).apply()
+        }
+
+        fun updateNgKeywordsDisplay() {
+            val ngKeywords = prefs.getStringSet("ng_keywords", emptySet()) ?: emptySet()
+            if (ngKeywords.isEmpty()) {
+                tvNgKeywordsList.text = "登録済み: なし"
+            } else {
+                tvNgKeywordsList.text = "登録済み: " + ngKeywords.joinToString(", ")
+            }
+        }
+
+        updateNgKeywordsDisplay()
+
+        btnAddNgKeyword.setOnClickListener {
+            val newWord = etNgKeyword.text.toString().trim()
+            if (newWord.isNotEmpty()) {
+                val ngKeywords = prefs.getStringSet("ng_keywords", emptySet())?.toMutableSet() ?: mutableSetOf()
+                ngKeywords.add(newWord)
+                prefs.edit().putStringSet("ng_keywords", ngKeywords).apply()
+                etNgKeyword.setText("")
+                updateNgKeywordsDisplay()
+            }
+        }
+
+        btnClearNgKeywords.setOnClickListener {
+            prefs.edit().putStringSet("ng_keywords", emptySet()).apply()
+            updateNgKeywordsDisplay()
+        }
+
         // 端末のシステム音量設定（メディア・通知・アラーム）
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val sbSystemMusic = findViewById<SeekBar>(R.id.sb_system_music)
@@ -258,7 +314,7 @@ class MainActivity : AppCompatActivity() {
                             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0)
                             tvSystemMusicLabel.text = "メディア音量: $progress / $maxMusic"
                         } catch (e: Exception) {
-                            Log.e("MainActivity", "Error setting music volume", e)
+                            logE("Error setting music volume", e)
                         }
                     }
                 }
@@ -279,7 +335,7 @@ class MainActivity : AppCompatActivity() {
                             audioManager.setStreamVolume(AudioManager.STREAM_NOTIFICATION, progress, 0)
                             tvSystemNotifLabel.text = "通知音量: $progress / $maxNotif"
                         } catch (e: Exception) {
-                            Log.e("MainActivity", "Error setting notification volume", e)
+                            logE("Error setting notification volume", e)
                         }
                     }
                 }
@@ -300,7 +356,7 @@ class MainActivity : AppCompatActivity() {
                             audioManager.setStreamVolume(AudioManager.STREAM_ALARM, progress, 0)
                             tvSystemAlarmLabel.text = "アラーム音量: $progress / $maxAlarm"
                         } catch (e: Exception) {
-                            Log.e("MainActivity", "Error setting alarm volume", e)
+                            logE("Error setting alarm volume", e)
                         }
                     }
                 }
@@ -392,7 +448,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        Log.d("MainActivity", "onCreateOptionsMenu called")
+        logD("onCreateOptionsMenu called")
         // メニュー項目を表示
         menuInflater.inflate(R.menu.main_menu, menu)
         return true
@@ -579,7 +635,7 @@ class MainActivity : AppCompatActivity() {
             }
             findViewById<TextView>(R.id.tv_system_alarm_label)?.text = "アラーム音量: $curAlarm / $maxAlarm"
         } catch (e: Exception) {
-            Log.e("MainActivity", "Error updating volume sliders in onResume", e)
+            logE("Error updating volume sliders in onResume", e)
         }
     }
 

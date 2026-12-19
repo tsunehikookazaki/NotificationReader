@@ -82,6 +82,20 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
             
             // キーワードフィルタの判定
             val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+
+            // 0. 除外（NG）キーワードフィルタ判定（最優先でチェック）
+            val isNgFilterEnabled = prefs.getBoolean("ng_keyword_filter_enabled", false)
+            val ngKeywords = prefs.getStringSet("ng_keywords", emptySet()) ?: emptySet()
+            if (isNgFilterEnabled && ngKeywords.isNotEmpty()) {
+                val content = "$title $text"
+                val validNgKeywords = ngKeywords.filter { it.isNotEmpty() }
+                val hasNgKeyword = validNgKeywords.any { content.contains(it, ignoreCase = true) }
+                if (hasNgKeyword) {
+                    logD("NGキーワードが含まれているためスキップ: $packageName")
+                    return
+                }
+            }
+
             val appKeyEnabled = "keyword_filter_enabled_$packageName"
             val appKeyKeywords = "keywords_$packageName"
 
@@ -99,9 +113,11 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
                 filterKeywords.addAll(globalKeywords)
             }
 
-            if ((isAppFilterEnabled || isGlobalFilterEnabled) && filterKeywords.isNotEmpty()) {
+            val isFilterEnabled = isAppFilterEnabled || isGlobalFilterEnabled
+            if (isFilterEnabled) {
                 val content = "$title $text"
-                val found = filterKeywords.filter { it.isNotEmpty() }.any { content.contains(it, ignoreCase = true) }
+                val validKeywords = filterKeywords.filter { it.isNotEmpty() }
+                val found = validKeywords.isNotEmpty() && validKeywords.any { content.contains(it, ignoreCase = true) }
                 if (!found) {
                     logD("キーワード不一致につきスキップ: $packageName")
                     return
@@ -120,9 +136,23 @@ class NotificationReaderService : NotificationListenerService(), TextToSpeech.On
             logD("通知を受信しました: $packageName")
 
             if (title.isNotEmpty() || text.isNotEmpty()) {
+                val currentTime = System.currentTimeMillis()
+
+                // メモリ無制限蓄積防止：古い読み上げ履歴の定期クリーンアップと最大保持件数ガード（最大100件）
+                if (lastReadTimes.size > 50) {
+                    val expirationTime = currentTime - 3600000L
+                    lastReadTimes.entries.removeIf { it.value < expirationTime }
+                    if (lastReadTimes.size > 100) {
+                        val oldestKeys = lastReadTimes.entries
+                            .sortedBy { it.value }
+                            .take(lastReadTimes.size - 100)
+                            .map { it.key }
+                        oldestKeys.forEach { lastReadTimes.remove(it) }
+                    }
+                }
+
                 // 重複判定ロジック
                 val notificationKey = "${packageName}_${title}_${text}"
-                val currentTime = System.currentTimeMillis()
                 val lastReadTime = lastReadTimes[notificationKey] ?: 0L
                 
                 // ユーザー設定の間隔
